@@ -1,0 +1,93 @@
+### 1. Создаём базовое упражнение (Жим лёжа)
+POST http://localhost:8080/api/workouts/exercises
+Content-Type: application/json
+
+{
+  "name": "Barbell Bench Press",
+  "primaryMuscle": "CHEST",
+  "secondaryMuscle": "TRICEPS",
+  "movementPattern": "compound"
+}
+
+### 2. Создаём ещё одно упражнение (Тяга верхнего блока)
+POST http://localhost:8080/api/workouts/exercises
+Content-Type: application/json
+
+{
+  "name": "Lat Pulldown",
+  "primaryMuscle": "BACK",
+  "secondaryMuscle": "BICEPS",
+  "movementPattern": "compound"
+}
+
+### 3. Проверяем список упражнений
+GET http://localhost:8080/api/workouts/exercises
+
+### 4. Создаём тренировочную сессию (подставь нужную дату или убери параметр)
+POST http://localhost:8080/api/workouts/sessions?notes=Heavy%20upper%20body
+
+### 5. Добавляем подход в сессию #1 (если ID сессии/упражнения другой — поправь в URL/JSON)
+POST http://localhost:8080/api/workouts/sessions/1/sets
+Content-Type: application/json
+
+{
+  "exerciseId": 1,
+  "setNumber": 1,
+  "weightKg": 100.0,
+  "reps": 8,
+  "rir": 2.0
+}
+
+### 6. Считаем тоннаж сессии #1 (ожидаем 800.0)
+GET http://localhost:8080/api/workouts/sessions/1/tonnage
+
+### 7. Наполняем справочник продуктов
+POST http://localhost:8080/api/nutrition/foods
+Content-Type: application/json
+
+{
+  "name": "Chicken Thighs",
+  "category": "PROTEIN",
+  "kcalPer100g": 170,
+  "proteinPer100g": 19.0,
+  "fatPer100g": 10.0,
+  "carbsPer100g": 0.0
+}
+
+### 8. Добавляем крупу
+POST http://localhost:8080/api/nutrition/foods
+Content-Type: application/json
+
+{
+  "name": "Buckwheat",
+  "category": "GRAINS",
+  "kcalPer100g": 343,
+  "proteinPer100g": 12.6,
+  "fatPer100g": 3.3,
+  "carbsPer100g": 62.0
+}
+
+### 9. Добавляем овсянку
+POST http://localhost:8080/api/nutrition/foods
+Content-Type: application/json
+
+{
+  "name": "Oats",
+  "category": "GRAINS",
+  "kcalPer100g": 379,
+  "proteinPer100g": 13.2,
+  "fatPer100g": 6.5,
+  "carbsPer100g": 67.7
+}
+
+### 10. Генерируем черновик меню на 2400 ккал (статус будет DRAFT)
+POST http://localhost:8080/api/nutrition/plans/draft?targetKcal=2400
+
+### 11. Пробуем взять список покупок ДО подтверждения (должна сработать защита / ошибка)
+GET http://localhost:8080/api/nutrition/plans/1/shopping-list?period=WEEK
+
+### 12. Подтверждаем план #1 (статус станет CONFIRMED)
+POST http://localhost:8080/api/nutrition/plans/1/confirm
+
+### 13. Получаем агрегированный список покупок на неделю (WEEK) и месяц (MONTH)
+GET http://localhost:8080/api/nutrition/plans/1/shopping-list?period=WEEK
