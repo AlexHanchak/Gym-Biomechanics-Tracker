@@ -15,6 +15,13 @@ public class WorkoutController {
 
     private final WorkoutService workoutService;
 
+    public record CreateSessionRequest(
+            Long userId,
+            LocalDate sessionDate,
+            String notes
+    ) {
+    }
+
     public record AddSetRequest(
             Long exerciseId,
             int setNumber,
@@ -38,10 +45,24 @@ public class WorkoutController {
     @PostMapping("/sessions")
     @ResponseStatus(HttpStatus.CREATED)
     public WorkoutSession createSession(
+            @RequestParam(required = false) Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String notes
+            @RequestParam(required = false) String notes,
+            @RequestBody(required = false) CreateSessionRequest body
     ) {
-        return workoutService.createSession(date, notes);
+        Long resolvedUserId = userId != null ? userId : (body != null ? body.userId() : null);
+        LocalDate resolvedDate = date != null ? date : (body != null ? body.sessionDate() : null);
+        String resolvedNotes = notes != null ? notes : (body != null ? body.notes() : null);
+        return workoutService.createSession(resolvedUserId, resolvedDate, resolvedNotes);
+    }
+
+    @GetMapping("/sessions")
+    public List<WorkoutSession> listSessions(
+            @RequestParam Long userId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        return workoutService.listUserSessions(userId, from, to);
     }
 
     @PostMapping("/sessions/{sessionId}/sets")

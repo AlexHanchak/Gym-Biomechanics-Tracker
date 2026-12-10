@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>com.bro.gym — Live API Tester</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 920px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            background: #111317;
+            color: #e6e8ec;
+        }
+        h1 { margin-bottom: 0.25rem; }
+        .sub { color: #9aa2b1; margin-top: 0; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .box {
+            background: #191d24;
+            border: 1px solid #2b313c;
+            border-radius: 10px;
+            padding: 1rem;
+        }
+        .box h3 { margin-top: 0; font-size: 1rem; }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #b4bccb;
+            margin-top: 0.5rem;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 0.25rem;
+            padding: 0.45rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid #394150;
+            background: #0f1216;
+            color: #fff;
+        }
+        button {
+            margin-top: 0.75rem;
+            padding: 0.5rem 0.85rem;
+            border-radius: 6px;
+            border: none;
+            background: #3b82f6;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { background: #2563eb; }
+        pre {
+            background: #0b0d10;
+            border: 1px solid #2b313c;
+            border-radius: 10px;
+            padding: 1rem;
+            overflow-x: auto;
+            min-height: 180px;
+            color: #9be7a5;
+        }
+    </style>
+</head>
+<body>
+<h1>com.bro.gym API Tester</h1>
+<p class="sub">Открывай через <code>http://localhost:8080/test.html</code> при запущенном Spring Boot сервере.</p>
+
+<div class="grid">
+    <div class="box">
+        <h3>1. Создать тренировочную сессию</h3>
+        <label>User ID <input id="sessionUserId" type="number" value="1" /></label>
+        <label>Дата (YYYY-MM-DD) <input id="sessionDate" type="date" /></label>
+        <label>Заметки <input id="sessionNotes" type="text" placeholder="Bench & upper body" /></label>
+        <button onclick="createSession()">Создать сессию</button>
+    </div>
+
+    <div class="box">
+        <h3>2. Добавить подход и проверить тоннаж</h3>
+        <label>Session ID <input id="setSessionId" type="number" value="1" /></label>
+        <label>Exercise ID <input id="setExerciseId" type="number" value="1" /></label>
+        <label>Подход № / Вес (кг) / Повторы / RIR</label>
+        <div style="display:flex; gap:0.4rem; margin-top:0.25rem;">
+            <input id="setNumber" type="number" value="1" title="setNumber" />
+            <input id="setWeight" type="number" step="0.5" value="100" title="weightKg" />
+            <input id="setReps" type="number" value="8" title="reps" />
+            <input id="setRir" type="number" step="0.5" value="2" title="rir" />
+        </div>
+        <button onclick="addSet()">Добавить подход</button>
+        <button onclick="getTonnage()">Тоннаж сессии</button>
+    </div>
+
+    <div class="box">
+        <h3>3. Сессии пользователя и сводка</h3>
+        <label>User ID <input id="queryUserId" type="number" value="1" /></label>
+        <button onclick="listSessions()">Список сессий</button>
+        <button onclick="getSummary()">Сводная аналитика</button>
+        <button onclick="listExercises()">Список упражнений</button>
+    </div>
+</div>
+
+<pre id="output">// Ответ API появится здесь</pre>
+
+<script>
+    const out = document.getElementById('output');
+    document.getElementById('sessionDate').valueAsDate = new Date();
+
+    async function callApi(url, options = {}) {
+        out.textContent = 'Загрузка...';
+        try {
+            const res = await fetch(url, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options,
+            });
+            const text = await res.text();
+            let formatted = text;
+            try {
+                formatted = JSON.stringify(JSON.parse(text), null, 2);
+            } catch (_) {}
+            out.textContent = `HTTP ${res.status}\n\n${formatted}`;
+        } catch (err) {
+            out.textContent = `Ошибка запроса: ${err.message}`; } }  function createSession() { const userId = document.getElementById('sessionUserId').value; const date = document.getElementById('sessionDate').value; const notes = document.getElementById('sessionNotes').value; const params = new URLSearchParams({ userId }); if (date) params.append('date', date); if (notes) params.append('notes', notes); callApi(`/api/workouts/sessions?${params.toString()}`, { method: 'POST' });
+    }
+
+    function addSet() {
+        const sessionId = document.getElementById('setSessionId').value;
+        const payload = {
+            exerciseId: Number(document.getElementById('setExerciseId').value),
+            setNumber: Number(document.getElementById('setNumber').value),
+            weightKg: Number(document.getElementById('setWeight').value),
+            reps: Number(document.getElementById('setReps').value),
+            rir: Number(document.getElementById('setRir').value),
+        };
+        callApi(`/api/workouts/sessions/${sessionId}/sets`, { method: 'POST', body: JSON.stringify(payload), }); }  function getTonnage() { const sessionId = document.getElementById('setSessionId').value; callApi(`/api/workouts/sessions/${sessionId}/tonnage`);
+    }
+
+    function listSessions() {
+        const userId = document.getElementById('queryUserId').value;
+        callApi(`/api/workouts/sessions?userId=${encodeURIComponent(userId)}`); }  function getSummary() { const userId = document.getElementById('queryUserId').value; callApi(`/api/analytics/summary?userId=${encodeURIComponent(userId)}`);
+    }
+
+    function listExercises() {
+        callApi('/api/workouts/exercises');
+    }
+</script>
+</body>
+</html>

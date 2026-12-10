@@ -1,6 +1,9 @@
 package com.bro.gym.training;
 
 import com.bro.gym.user.GymUser;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -23,6 +26,7 @@ public class WorkoutSession {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
+    @JsonIgnore
     private GymUser user;
 
     private LocalDate sessionDate;
@@ -30,11 +34,17 @@ public class WorkoutSession {
     private String notes;
 
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
     @Builder.Default
     private List<SetEntry> sets = new ArrayList<>();
 
     public void addSet(SetEntry set) {
         set.setSession(this);
         this.sets.add(set);
+    }
+
+    @JsonProperty("userId")
+    public Long getUserId() {
+        return user != null ? user.getId() : null;
     }
 }
