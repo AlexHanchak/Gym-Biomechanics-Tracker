@@ -1,5 +1,7 @@
 package com.bro.gym.training;
 
+import com.bro.gym.training.dto.ExerciseResponse;
+import com.bro.gym.training.dto.WorkoutSessionResponse;
 import com.bro.gym.user.GymUser;
 import com.bro.gym.user.GymUserRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,16 +20,21 @@ public class WorkoutService {
     private final WorkoutSessionRepository sessionRepository;
     private final GymUserRepository userRepository;
 
-    public Exercise createExercise(Exercise exercise) {
-        return exerciseRepository.save(exercise);
+    @Transactional
+    public ExerciseResponse createExercise(Exercise exercise) {
+        Exercise saved = exerciseRepository.save(exercise);
+        return ExerciseResponse.fromEntity(saved);
     }
 
-    public List<Exercise> listExercises() {
-        return exerciseRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<ExerciseResponse> listExercises() {
+        return exerciseRepository.findAll().stream()
+                .map(ExerciseResponse::fromEntity)
+                .toList();
     }
 
     @Transactional
-    public WorkoutSession createSession(Long userId, LocalDate date, String notes) {
+    public WorkoutSessionResponse createSession(Long userId, LocalDate date, String notes) {
         if (userId == null) {
             throw new IllegalArgumentException("userId is required");
         }
@@ -39,11 +46,12 @@ public class WorkoutService {
                 .sessionDate(date != null ? date : LocalDate.now())
                 .notes(notes)
                 .build();
-        return sessionRepository.save(session);
+        WorkoutSession saved = sessionRepository.save(session);
+        return WorkoutSessionResponse.fromEntity(saved);
     }
 
     @Transactional(readOnly = true)
-    public List<WorkoutSession> listUserSessions(Long userId, LocalDate from, LocalDate to) {
+    public List<WorkoutSession> findUserSessionEntities(Long userId, LocalDate from, LocalDate to) {
         if (userId == null) {
             throw new IllegalArgumentException("userId is required");
         }
@@ -64,8 +72,15 @@ public class WorkoutService {
         return sessions;
     }
 
+    @Transactional(readOnly = true)
+    public List<WorkoutSessionResponse> listUserSessions(Long userId, LocalDate from, LocalDate to) {
+        return findUserSessionEntities(userId, from, to).stream()
+                .map(WorkoutSessionResponse::fromEntity)
+                .toList();
+    }
+
     @Transactional
-    public WorkoutSession addSet(
+    public WorkoutSessionResponse addSet(
             Long sessionId,
             Long exerciseId,
             int setNumber,
@@ -86,10 +101,8 @@ public class WorkoutService {
                 .rir(rir)
                 .build();
         session.addSet(entry);
-        sessionRepository.save(session);
-        Hibernate.initialize(session.getSets());
-        session.getSets().forEach(set -> Hibernate.initialize(set.getExercise()));
-        return session;
+        WorkoutSession saved = sessionRepository.save(session);
+        return WorkoutSessionResponse.fromEntity(saved);
     }
 
     @Transactional(readOnly = true)
@@ -103,7 +116,7 @@ public class WorkoutService {
 
     @Transactional(readOnly = true)
     public double calculateUserTotalTonnage(Long userId, LocalDate from, LocalDate to) {
-        return listUserSessions(userId, from, to).stream()
+        return findUserSessionEntities(userId, from, to).stream()
                 .flatMap(session -> session.getSets().stream())
                 .mapToDouble(SetEntry::tonnage)
                 .sum();

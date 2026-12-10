@@ -8,10 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 interface FoodItemRepository extends JpaRepository<FoodItem, Long> {
 }
@@ -32,6 +29,16 @@ public class MealPlanService {
 
     @Transactional
     public MealPlanResponse generateDraftPlan(Long userId, Integer targetKcal, Double targetProteinGrams) {
+        return generateDraftPlan(userId, targetKcal, targetProteinGrams, Set.of());
+    }
+
+    @Transactional
+    public MealPlanResponse generateDraftPlan(
+            Long userId,
+            Integer targetKcal,
+            Double targetProteinGrams,
+            Set<DietaryTag> excludedTags
+    ) {
         GymUser user = null;
         if (userId != null) {
             user = gymUserRepository.findById(userId)
@@ -44,9 +51,16 @@ public class MealPlanService {
                 ? user.getTargetKcal()
                 : 2200;
 
-        List<FoodItem> foods = foodItemRepository.findAll();
+        Set<DietaryTag> excluded = excludedTags != null ? excludedTags : Set.of();
+
+        List<FoodItem> foods = foodItemRepository.findAll().stream()
+                .filter(food -> isFoodAllowed(food, excluded))
+                .toList();
+
         if (foods.isEmpty()) {
-            throw new IllegalStateException("Food catalog is empty; add FoodItem entries first");
+            throw new IllegalStateException(
+                    "No matching FoodItem entries available after applying exclusions: " + excluded
+            );
         }
 
         double desiredProtein = (targetProteinGrams != null && targetProteinGrams > 0)
@@ -112,6 +126,20 @@ public class MealPlanService {
         plan.recalculateTotals();
         MealPlan saved = mealPlanRepository.save(plan);
         return MealPlanResponse.from(saved);
+    }
+
+    private boolean isFoodAllowed(FoodItem food, Set<DietaryTag> excluded) {
+        if (excluded.isEmpty()) {
+            return true;
+        }
+        Set<DietaryTag> tags = food.getDietaryTags() != null ? food.getDietaryTags() : Set.of();
+        if (!Collections.disjoint(tags, excluded)) {
+            return false;
+        }
+        if (excluded.contains(DietaryTag.DAIRY) && "DAIRY".equalsIgnoreCase(food.getCategory())) {
+            return false;
+        }
+        return true;
     }
 
     private double roundTo10g(double grams) {

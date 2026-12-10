@@ -3,6 +3,9 @@ package com.bro.gym.nutrition;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Entity
 @Table(name = "food_items")
 @Getter
@@ -27,4 +30,11 @@ public class FoodItem {
     private double proteinPer100g;
     private double fatPer100g;
     private double carbsPer100g;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "food_item_dietary_tags", joinColumns = @JoinColumn(name = "food_item_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tag", nullable = false)
+    @Builder.Default
+    private Set<DietaryTag> dietaryTags = new HashSet<>();
 }

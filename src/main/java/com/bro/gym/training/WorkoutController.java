@@ -1,5 +1,9 @@
 package com.bro.gym.training;
 
+import com.bro.gym.training.dto.AddSetRequest;
+import com.bro.gym.training.dto.CreateSessionRequest;
+import com.bro.gym.training.dto.ExerciseResponse;
+import com.bro.gym.training.dto.WorkoutSessionResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -15,36 +19,20 @@ public class WorkoutController {
 
     private final WorkoutService workoutService;
 
-    public record CreateSessionRequest(
-            Long userId,
-            LocalDate sessionDate,
-            String notes
-    ) {
-    }
-
-    public record AddSetRequest(
-            Long exerciseId,
-            int setNumber,
-            double weightKg,
-            int reps,
-            Double rir
-    ) {
-    }
-
     @PostMapping("/exercises")
     @ResponseStatus(HttpStatus.CREATED)
-    public Exercise createExercise(@RequestBody Exercise exercise) {
+    public ExerciseResponse createExercise(@RequestBody Exercise exercise) {
         return workoutService.createExercise(exercise);
     }
 
     @GetMapping("/exercises")
-    public List<Exercise> listExercises() {
+    public List<ExerciseResponse> listExercises() {
         return workoutService.listExercises();
     }
 
     @PostMapping("/sessions")
     @ResponseStatus(HttpStatus.CREATED)
-    public WorkoutSession createSession(
+    public WorkoutSessionResponse createSession(
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) String notes,
@@ -57,7 +45,7 @@ public class WorkoutController {
     }
 
     @GetMapping("/sessions")
-    public List<WorkoutSession> listSessions(
+    public List<WorkoutSessionResponse> listSessions(
             @RequestParam Long userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
@@ -66,7 +54,7 @@ public class WorkoutController {
     }
 
     @PostMapping("/sessions/{sessionId}/sets")
-    public WorkoutSession addSet(@PathVariable Long sessionId, @RequestBody AddSetRequest request) {
+    public WorkoutSessionResponse addSet(@PathVariable Long sessionId, @RequestBody AddSetRequest request) {
         return workoutService.addSet(
                 sessionId,
                 request.exerciseId(),

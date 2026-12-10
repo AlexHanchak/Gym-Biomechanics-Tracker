@@ -1,8 +1,8 @@
 package com.bro.gym.training;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Entity
@@ -28,5 +28,23 @@ public class Exercise {
     @Enumerated(EnumType.STRING)
     private MuscleGroup secondaryMuscle;
 
-    private String movementPattern; // compound, isolation, bodyweight
+    private String movementPattern;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    @Column(nullable = false)
+    private Equipment equipment = Equipment.BARBELL;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    @Column(nullable = false)
+    private MetricType metricType = MetricType.WEIGHT_REPS;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean compound = false;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean active = true;
 }
